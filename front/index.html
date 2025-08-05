@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>链数据管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              300: '#7dd3fc',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            },
+            eth: '#3c3c3d',
+            bsc: '#f0b90b',
+            btc: '#f7931a',
+            arb: '#28a0f0',
+            polygon: '#8247e5',
+            solana: '#9945ff'
+          }
+        }
+      }
+    }
+  </script>
+  <style type="text/css">
+    .chain-card {
+      transition: all 0.3s ease;
+    }
+    .chain-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+    .fade-in {
+      animation: fadeIn 0.5s ease-in;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .chain-btn {
+      transition: all 0.2s ease;
+    }
+    .chain-btn:hover {
+      transform: scale(1.05);
+    }
+    .chain-btn.selected {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+    }
+    .glow {
+      box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+    }
+    .scrollbar-custom::-webkit-scrollbar {
+      width: 6px;
+    }
+    .scrollbar-custom::-webkit-scrollbar-track {
+      background: #f1f1f1;
+      border-radius: 10px;
+    }
+    .scrollbar-custom::-webkit-scrollbar-thumb {
+      background: #888;
+      border-radius: 10px;
+    }
+    .scrollbar-custom::-webkit-scrollbar-thumb:hover {
+      background: #555;
+    }
+    .dark .scrollbar-custom::-webkit-scrollbar-track {
+      background: #374151;
+    }
+    .dark .scrollbar-custom::-webkit-scrollbar-thumb {
+      background: #6b7280;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 min-h-screen transition-colors duration-300">
+  <div class="container mx-auto px-4 py-8">
+    <!-- 顶部导航 -->
+    <nav class="flex justify-between items-center mb-10">
+      <div class="flex items-center">
+        <div class="bg-primary-500 w-10 h-10 rounded-lg flex items-center justify-center mr-3">
+          <i class="fas fa-link text-white text-xl"></i>
+        </div>
+        <h1 class="text-2xl font-bold text-primary-700 dark:text-primary-400">链数据管理系统</h1>
+      </div>
+      <div class="flex space-x-4">
+        <button id="theme-toggle" class="p-2 rounded-full bg-white dark:bg-gray-800 shadow-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+          <svg id="sun-icon" class="w-5 h-5 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"></path>
+          </svg>
+          <svg id="moon-icon" class="w-5 h-5 text-indigo-500 hidden" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+          </svg>
+        </button>
+        <button id="lang-toggle" class="px-4 py-2 rounded-lg bg-primary-600 text-white hover:bg-primary-700 transition-colors flex items-center">
+          <i class="fas fa-globe mr-2"></i>
+          <span id="lang-text">English</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <!-- 上传表单 -->
+      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 fade-in">
+        <h2 class="text-xl font-semibold text-gray-800 dark:text-white mb-4" id="upload-title">
+          <i class="fas fa-upload mr-2 text-primary-600"></i>上传链数据
+        </h2>
+        <form id="upload-form">
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" id="chain-name-label">链名称</label>
+            
+            <div class="mb-2">
+              <span class="text-sm text-gray-600 dark:text-gray-400" id="common-chains-label">常用链:</span>
+              <div class="flex flex-wrap gap-2 mt-2">
+                <button type="button" data-chain="Ethereum" class="chain-btn bg-eth text-white px-3 py-2 rounded-lg flex items-center">
+                  <i class="fab fa-ethereum mr-2"></i>ETH
+                </button>
+                <button type="button" data-chain="Binance Smart Chain" class="chain-btn bg-bsc text-gray-800 px-3 py-2 rounded-lg flex items-center">
+                  <i class="fas fa-coins mr-2"></i>BSC
+                </button>
+                <button type="button" data-chain="Bitcoin" class="chain-btn bg-btc text-white px-3 py-2 rounded-lg flex items-center">
+                  <i class="fab fa-btc mr-2"></i>BTC
+                </button>
+                <button type="button" data-chain="Arbitrum" class="chain-btn bg-arb text-white px-3 py-2 rounded-lg flex items-center">
+                  <i class="fas fa-layer-group mr-2"></i>ARB
+                </button>
+                <button type="button" data-chain="Polygon" class="chain-btn bg-polygon text-white px-3 py-2 rounded-lg flex items-center">
+                  <i class="fas fa-bolt mr-2"></i>Polygon
+                </button>
+              </div>
+            </div>
+            
+            <input type="text" id="chainName" name="chainName" required 
+                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-700 dark:text-white"
+                   placeholder="输入链名称">
+          </div>
+          
+          <div class="mb-4">
+            <label for="privateKey" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" id="private-key-label">私钥</label>
+            <div class="relative">
+              <input type="password" id="privateKey" name="privateKey" required 
+                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-700 dark:text-white"
+                     placeholder="输入私钥">
+              <button type="button" id="togglePrivateKey" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+                <i class="far fa-eye"></i>
+              </button>
+            </div>
+          </div>
+          
+          <div class="mb-4">
+            <label for="address" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" id="address-label">地址</label>
+            <input type="text" id="address" name="address" required 
+                   class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-700 dark:text-white"
+                   placeholder="输入钱包地址">
+          </div>
+          
+          <div class="mb-6">
+            <label for="balance" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" id="balance-label">余额</label>
+            <div class="relative">
+              <input type="number" id="balance" name="balance" min="0" step="0.001" required 
+                     class="w-full pl-3 pr-10 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-700 dark:text-white"
+                     placeholder="输入余额">
+              <span class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500">ETH</span>
+            </div>
+          </div>
+          
+          <button type="submit" class="w-full bg-primary-600 text-white py-2 px-4 rounded-md hover:bg-primary-700 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 flex items-center justify-center" id="submit-btn">
+            <i class="fas fa-paper-plane mr-2"></i>提交
+          </button>
+        </form>
+      </div>
+
+      <!-- 查询区域 -->
+      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 fade-in">
+        <h2 class="text-xl font-semibold text-gray-800 dark:text-white mb-4" id="query-title">
+          <i class="fas fa-search mr-2 text-primary-600"></i>查询链数据
+        </h2>
+        
+        <div class="mb-6">
+          <label for="query-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" id="password-label">查询密码</label>
+          <div class="flex space-x-2">
+            <div class="relative flex-1">
+              <input type="password" id="query-password" 
+                     class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 dark:bg-gray-700 dark:text-white"
+                     placeholder="输入查询密码">
+              <button type="button" id="toggleQueryPassword" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500">
+                <i class="far fa-eye"></i>
+              </button>
+            </div>
+            <button id="query-btn" class="bg-primary-600 text-white py-2 px-4 rounded-md hover:bg-primary-700 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 flex items-center" id="query-button">
+              <i class="fas fa-search mr-2"></i>查询
+            </button>
+          </div>
+        </div>
+        
+        <div id="query-results">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="text-lg font-medium text-gray-800 dark:text-white" id="results-title">查询结果</h3>
+            <span class="text-sm text-gray-500 dark:text-gray-400" id="result-count">0 条记录</span>
+          </div>
+          <div id="results-container" class="space-y-4 max-h-[400px] overflow-y-auto pr-2 scrollbar-custom">
+            <div class="text-center py-10" id="no-data-message">
+              <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white" id="no-data-title">暂无数据</h3>
+              <p class="mt-1 text-sm text-gray-500 dark:text-gray-400" id="no-data-desc">输入密码并点击查询按钮获取链数据</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- API状态面板 -->
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mt-8">
+      <h2 class="text-xl font-semibold text-gray-800 dark:text-white mb-4">
+        <i class="fas fa-plug mr-2 text-primary-600"></i>API 服务状态
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg flex items-center">
+          <div class="bg-green-500 w-10 h-10 rounded-full flex items-center justify-center mr-4">
+            <i class="fas fa-check text-white"></i>
+          </div>
+          <div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">上传服务</div>
+            <div class="font-medium">/chain-data/upload</div>
+          </div>
+        </div>
+        <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg flex items-center">
+          <div class="bg-green-500 w-10 h-10 rounded-full flex items-center justify-center mr-4">
+            <i class="fas fa-check text-white"></i>
+          </div>
+          <div>
+            <div class="text-sm text-gray-500 dark:text-gray-400">查询服务</div>
+            <div class="font-medium">/chain-data/query</div>
+          </div>
+        </div>
+        <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+          <div class="text-sm text-gray-500 dark:text-gray-400 mb-2">API文档</div>
+          <a href="http://localhost:62888/api-docs" target="_blank" class="text-primary-600 dark:text-primary-400 hover:underline flex items-center">
+            <i class="fas fa-external-link-alt mr-2"></i>
+            http://localhost:62888/api-docs
+          </a>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 页脚 -->
+    <footer class="mt-12 text-center text-gray-500 dark:text-gray-400 text-sm">
+      <p id="footer-text">© 2023 链数据管理系统 | 提供安全的链数据管理服务</p>
+    </footer>
+  </div>
+
+  <!-- 成功提示 -->
+  <div id="success-toast" class="fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg transform transition-all duration-300 translate-x-48 opacity-0 z-50">
+    <div class="flex items-center">
+      <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+      </svg>
+      <span id="success-message">数据上传成功！</span>
+    </div>
+  </div>
+
+  <!-- 错误提示 -->
+  <div id="error-toast" class="fixed top-4 right-4 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg transform transition-all duration-300 translate-x-48 opacity-0 z-50">
+    <div class="flex items-center">
+      <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+      </svg>
+      <span id="error-message">操作失败，请重试！</span>
+    </div>
+  </div>
+
+  <!-- 加载动画 -->
+  <div id="loading" class="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50 hidden">
+    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 flex flex-col items-center">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mb-4"></div>
+      <p class="text-gray-700 dark:text-gray-300" id="loading-text">处理中，请稍候...</p>
+    </div>
+  </div>
+
+  <script>
+    // 语言包
+    const i18n = {
+      zh: {
+        uploadTitle: "上传链数据",
+        chainNameLabel: "链名称",
+        privateKeyLabel: "私钥",
+        addressLabel: "地址",
+        balanceLabel: "余额",
+        submitBtn: "提交",
+        queryTitle: "查询链数据",
+        passwordLabel: "查询密码",
+        queryBtn: "查询",
+        resultsTitle: "查询结果",
+        noDataTitle: "暂无数据",
+        noDataDesc: "输入密码并点击查询按钮获取链数据",
+        footerText: "© 2023 链数据管理系统 | 提供安全的链数据管理服务",
+        successMessage: "数据上传成功！",
+        loadingText: "处理中，请稍候...",
+        querySuccess: "查询成功",
+        passwordError: "密码错误，无权访问数据",
+        chainNameError: "链名称不能为空",
+        balanceError: "余额必须为正数",
+        langText: "English",
+        commonChains: "常用链:",
+        resultCount: "条记录"
+      },
+      en: {
+        uploadTitle: "Upload Chain Data",
+        chainNameLabel: "Chain Name",
+        privateKeyLabel: "Private Key",
+        addressLabel: "Address",
+        balanceLabel: "Balance",
+        submitBtn: "Submit",
+        queryTitle: "Query Chain Data",
+        passwordLabel: "Query Password",
+        queryBtn: "Query",
+        resultsTitle: "Query Results",
+        noDataTitle: "No Data",
+        noDataDesc: "Enter password and click query button to get chain data",
+        footerText: "© 2023 Chain Data Management System | Secure Chain Data Management",
+        successMessage: "Data uploaded successfully!",
+        loadingText: "Processing, please wait...",
+        querySuccess: "Query successful",
+        passwordError: "Password error, unauthorized access",
+        chainNameError: "Chain name cannot be empty",
+        balanceError: "Balance must be positive",
+        langText: "中文",
+        commonChains: "Common chains:",
+        resultCount: "records"
+      }
+    };
+
+    // API配置
+    const API_BASE_URL = "https://chain.wufeng98.cn/api";
+    const UPLOAD_ENDPOINT = "/chain-data/upload";
+    const QUERY_ENDPOINT = "/chain-data/query";
+
+    // 当前语言
+    let currentLang = 'zh';
+    let selectedChainBtn = null;
+    
+    // 初始化页面
+    document.addEventListener('DOMContentLoaded', function() {
+      // 加载保存的主题和语言
+      const savedTheme = localStorage.getItem('theme');
+      const savedLang = localStorage.getItem('lang');
+      
+      if (savedTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.getElementById('sun-icon').classList.add('hidden');
+        document.getElementById('moon-icon').classList.remove('hidden');
+      }
+      
+      if (savedLang === 'en') {
+        currentLang = 'en';
+        translatePage();
+      }
+      
+      // 设置语言切换按钮文本
+      document.getElementById('lang-text').textContent = currentLang === 'zh' ? 'English' : '中文';
+      
+      // 绑定事件
+      document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+      document.getElementById('lang-toggle').addEventListener('click', toggleLanguage);
+      document.getElementById('upload-form').addEventListener('submit', handleUpload);
+      document.getElementById('query-btn').addEventListener('click', handleQuery);
+      document.getElementById('togglePrivateKey').addEventListener('click', togglePasswordVisibility);
+      document.getElementById('toggleQueryPassword').addEventListener('click', toggleQueryPasswordVisibility);
+      
+      // 绑定链按钮事件
+      document.querySelectorAll('.chain-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const chainName = this.getAttribute('data-chain');
+          document.getElementById('chainName').value = chainName;
+          
+          // 更新选中状态
+          if (selectedChainBtn) {
+            selectedChainBtn.classList.remove('selected', 'glow');
+          }
+          this.classList.add('selected', 'glow');
+          selectedChainBtn = this;
+        });
+      });
+    });
+
+    // 切换主题
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      
+      if (html.classList.contains('dark')) {
+        localStorage.setItem('theme', 'dark');
+        document.getElementById('sun-icon').classList.add('hidden');
+        document.getElementById('moon-icon').classList.remove('hidden');
+      } else {
+        localStorage.setItem('theme', 'light');
+        document.getElementById('sun-icon').classList.remove('hidden');
+        document.getElementById('moon-icon').classList.add('hidden');
+      }
+    }
+
+    // 切换语言
+    function toggleLanguage() {
+      currentLang = currentLang === 'zh' ? 'en' : 'zh';
+      localStorage.setItem('lang', currentLang);
+      translatePage();
+      document.getElementById('lang-text').textContent = currentLang === 'zh' ? 'English' : '中文';
+    }
+
+    // 切换密码可见性
+    function togglePasswordVisibility() {
+      const input = document.getElementById('privateKey');
+      const icon = document.getElementById('togglePrivateKey').querySelector('i');
+      
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+      }
+    }
+    
+    // 切换查询密码可见性
+    function toggleQueryPasswordVisibility() {
+      const input = document.getElementById('query-password');
+      const icon = document.getElementById('toggleQueryPassword').querySelector('i');
+      
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+      }
+    }
+
+    // 翻译页面
+    function translatePage() {
+      const langData = i18n[currentLang];
+      
+      // 更新所有文本元素
+      document.getElementById('upload-title').innerHTML = `<i class="fas fa-upload mr-2 text-primary-600"></i>${langData.uploadTitle}`;
+      document.getElementById('chain-name-label').textContent = langData.chainNameLabel;
+      document.getElementById('private-key-label').textContent = langData.privateKeyLabel;
+      document.getElementById('address-label').textContent = langData.addressLabel;
+      document.getElementById('balance-label').textContent = langData.balanceLabel;
+      document.getElementById('submit-btn').innerHTML = `<i class="fas fa-paper-plane mr-2"></i>${langData.submitBtn}`;
+      document.getElementById('query-title').innerHTML = `<i class="fas fa-search mr-2 text-primary-600"></i>${langData.queryTitle}`;
+      document.getElementById('password-label').textContent = langData.passwordLabel;
+      document.getElementById('query-button').innerHTML = `<i class="fas fa-search mr-2"></i>${langData.queryBtn}`;
+      document.getElementById('results-title').textContent = langData.resultsTitle;
+      document.getElementById('no-data-title').textContent = langData.noDataTitle;
+      document.getElementById('no-data-desc').textContent = langData.noDataDesc;
+      document.getElementById('footer-text').textContent = langData.footerText;
+      document.getElementById('loading-text').textContent = langData.loadingText;
+      document.getElementById('common-chains-label').textContent = langData.commonChains;
+      document.getElementById('result-count').textContent = `0 ${langData.resultCount}`;
+    }
+
+    // 处理上传
+    async function handleUpload(e) {
+      e.preventDefault();
+      
+      const chainName = document.getElementById('chainName').value;
+      const privateKey = document.getElementById('privateKey').value;
+      const address = document.getElementById('address').value;
+      const balance = parseFloat(document.getElementById('balance').value);
+      
+      // 简单验证
+      if (!chainName) {
+        showToast(i18n[currentLang].chainNameError, 'error');
+        return;
+      }
+      
+      if (balance <= 0 || isNaN(balance)) {
+        showToast(i18n[currentLang].balanceError, 'error');
+        return;
+      }
+      
+      // 显示加载动画
+      document.getElementById('loading').classList.remove('hidden');
+      
+      try {
+        // 构造请求数据
+        const data = {
+          chainName,
+          privateKey,
+          address,
+          balance
+        };
+        
+        // 发送API请求
+        const response = await fetch(API_BASE_URL + UPLOAD_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        // 隐藏加载动画
+        document.getElementById('loading').classList.add('hidden');
+        
+        if (result.code === 200) {
+          showToast(i18n[currentLang].successMessage, 'success');
+          
+          // 添加动画效果
+          const submitBtn = document.getElementById('submit-btn');
+          submitBtn.innerHTML = `<i class="fas fa-check mr-2"></i>${i18n[currentLang].submitBtn}`;
+          submitBtn.classList.add('bg-green-500');
+          setTimeout(() => {
+            submitBtn.innerHTML = `<i class="fas fa-paper-plane mr-2"></i>${i18n[currentLang].submitBtn}`;
+            submitBtn.classList.remove('bg-green-500');
+          }, 2000);
+          
+          // 重置表单
+          document.getElementById('upload-form').reset();
+          
+          // 重置选中链按钮
+          if (selectedChainBtn) {
+            selectedChainBtn.classList.remove('selected', 'glow');
+            selectedChainBtn = null;
+          }
+        } else {
+          showToast(result.message || i18n[currentLang].chainNameError, 'error');
+        }
+      } catch (error) {
+        document.getElementById('loading').classList.add('hidden');
+        showToast('API请求失败: ' + error.message, 'error');
+        console.error('上传请求失败:', error);
+      }
+    }
+
+    // 处理查询
+    async function handleQuery() {
+      const password = document.getElementById('query-password').value;
+      
+      if (!password) {
+        showToast('请输入查询密码', 'error');
+        return;
+      }
+      
+      // 显示加载动画
+      document.getElementById('loading')?.classList.remove('hidden');
+      
+      try {
+        // 构造请求数据
+        const data = {
+          password
+        };
+        
+        // 发送API请求
+        const response = await fetch(API_BASE_URL + QUERY_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        // 隐藏加载动画
+        document.getElementById('loading')?.classList.add('hidden');
+        
+        if (result.code === 200) {
+          displayResults(result.data || []);
+        } else if (result.code === 401) {
+          showToast(i18n[currentLang].passwordError, 'error');
+        } else {
+          showToast(result.message || '查询失败', 'error');
+        }
+      } catch (error) {
+        document.getElementById('loading')?.classList.add('hidden');
+        showToast('API请求失败: ' + error.message, 'error');
+        console.error('查询请求失败:', error);
+      }
+    }
+
+    // 显示结果
+    function displayResults(data) {
+      const container = document.getElementById('results-container');
+      const noData = document.getElementById('no-data-message');
+      const resultCount = document.getElementById('result-count');
+      const langData = i18n[currentLang];
+      
+      if (!data || data.length === 0) {
+        container.innerHTML = '';
+        noData.classList.remove('hidden');
+        resultCount.textContent = `0 ${langData.resultCount}`;
+        return;
+      }
+      
+      noData?.classList.add('hidden');
+      container.innerHTML = '';
+      resultCount.textContent = `${data.length} ${langData.resultCount}`;
+      
+      data.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'chain-card bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600';
+        
+        // 根据链名称设置样式
+        let chainColor = 'bg-primary-500';
+        let chainIcon = 'fas fa-link';
+        
+        if (item.chainName.includes('Ethereum')) {
+          chainColor = 'bg-eth';
+          chainIcon = 'fab fa-ethereum';
+        } else if (item.chainName.includes('Binance')) {
+          chainColor = 'bg-bsc';
+          chainIcon = 'fas fa-coins';
+        } else if (item.chainName.includes('Bitcoin')) {
+          chainColor = 'bg-btc';
+          chainIcon = 'fab fa-btc';
+        } else if (item.chainName.includes('Arbitrum')) {
+          chainColor = 'bg-arb';
+          chainIcon = 'fas fa-layer-group';
+        } else if (item.chainName.includes('Polygon')) {
+          chainColor = 'bg-polygon';
+          chainIcon = 'fas fa-bolt';
+        }
+        
+        card.innerHTML = `
+          <div class="flex justify-between items-start">
+            <div class="flex items-center">
+              <div class="${chainColor} w-8 h-8 rounded-lg flex items-center justify-center mr-3">
+                <i class="${chainIcon} text-white"></i>
+              </div>
+              <div>
+                <h3 class="font-semibold text-gray-800 dark:text-white">${item.chainName}</h3>
+                <p class="text-xs text-gray-600 dark:text-gray-300 mt-1">${formatDate(item.uploadTime)}</p>
+              </div>
+            </div>
+            <span class="bg-primary-100 dark:bg-primary-900 text-primary-800 dark:text-primary-200 text-sm font-medium px-2.5 py-0.5 rounded">
+              ${item.balance}
+            </span>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-start text-sm text-gray-600 dark:text-gray-300 mb-2">
+              <span class="font-medium min-w-[60px]">${langData.addressLabel}:</span>
+              <span class="truncate font-mono" title="${item.address}">${item.address}</span>
+            </div>
+            <div class="flex items-start text-sm text-gray-600 dark:text-gray-300">
+              <span class="font-medium min-w-[60px]">${langData.privateKeyLabel}:</span>
+              <span class="truncate font-mono" title="${item.privateKey}">${item.privateKey}</span>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // 格式化日期
+    function formatDate(dateString) {
+      if (!dateString) return '';
+      const date = new Date(dateString);
+      return date.toLocaleDateString(currentLang === 'zh' ? 'zh-CN' : 'en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    // 显示提示
+    function showToast(message, type) {
+      let toast, messageSpan;
+      
+      if (type === 'error') {
+        toast = document.getElementById('error-toast');
+        messageSpan = document.getElementById('error-message');
+        toast.classList.remove('bg-green-500');
+        toast.classList.add('bg-red-500');
+      } else {
+        toast = document.getElementById('success-toast');
+        messageSpan = document.getElementById('success-message');
+        toast.classList.remove('bg-red-500');
+        toast.classList.add('bg-green-500');
+      }
+      
+      messageSpan.textContent = message;
+      
+      toast.classList.remove('translate-x-48', 'opacity-0');
+      toast.classList.add('translate-x-0', 'opacity-100');
+      
+      setTimeout(() => {
+        toast.classList.remove('translate-x-0', 'opacity-100');
+        toast.classList.add('translate-x-48', 'opacity-0');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
